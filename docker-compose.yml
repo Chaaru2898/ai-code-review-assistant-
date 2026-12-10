@@ -1,0 +1,36 @@
+services:
+  app:
+    build: .
+    ports:
+      - "8080:8080"
+    environment:
+      SPRING_DATASOURCE_URL: jdbc:postgresql://db:5432/codereview
+      SPRING_DATASOURCE_USERNAME: codereview
+      SPRING_DATASOURCE_PASSWORD: codereview
+      # Optional: set AI_API_KEY in a local .env file to enable the
+      # AI-assisted review summary. Leave unset to run fully offline.
+      AI_API_KEY: ${AI_API_KEY:-}
+      AI_BASE_URL: ${AI_BASE_URL:-https://api.openai.com/v1}
+      AI_MODEL: ${AI_MODEL:-gpt-4o-mini}
+    depends_on:
+      db:
+        condition: service_healthy
+
+  db:
+    image: postgres:16
+    environment:
+      POSTGRES_DB: codereview
+      POSTGRES_USER: codereview
+      POSTGRES_PASSWORD: codereview
+    ports:
+      - "5432:5432"
+    volumes:
+      - codereview-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U codereview"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+volumes:
+  codereview-data:
